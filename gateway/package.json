@@ -1,0 +1,14 @@
+{
+  "name": "campushub-fee-concession-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "latest",
+    "express": "latest",
+    "http-proxy-middleware": "latest"
+  }
+}

@@ -1,0 +1,22 @@
+# JavaScript dependencies and generated files
+node_modules/
+dist/
+
+# Python virtual environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local runtime data
+service/campushub.db
+
+# Environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
