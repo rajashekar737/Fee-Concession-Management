@@ -1,0 +1,33 @@
+
+services:
+  # Python FastAPI backend
+  - type: web
+    name: campushub-fee-concession-api
+    runtime: python
+    plan: 1c-2g
+    rootDir: service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DB_PATH
+        value: /var/data/campushub.db
+    disk:
+      name: fee-concession-data
+      mountPath: /var/data
+      sizeGB: 1
+
+  # Node.js Express gateway
+  - type: web
+    name: campushub-fee-concession-gateway
+    runtime: node
+    plan: free
+    rootDir: gateway
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: FASTAPI_URL
+        value: https://campushub-fee-concession-api.onrender.com
+      - key: FRONTEND_ORIGIN
+        value: "*"

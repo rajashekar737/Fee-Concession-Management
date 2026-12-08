@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -7,9 +8,15 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import create_engine, String, Integer, Float, Boolean, DateTime, ForeignKey, Text, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, relationship
 
-DB=Path(__file__).with_name('campushub.db')
-engine=create_engine(f"sqlite:///{DB}",connect_args={"check_same_thread":False})
-Session=sessionmaker(bind=engine,expire_on_commit=False)
+DB = Path(os.getenv("DB_PATH", str(Path(__file__).with_name("campushub.db"))))
+DB.parent.mkdir(parents=True, exist_ok=True)
+
+engine = create_engine(
+    f"sqlite:///{DB}",
+    connect_args={"check_same_thread": False}
+)
+
+Session = sessionmaker(bind=engine, expire_on_commit=False)
 class Base(DeclarativeBase): pass
 class Student(Base):
     __tablename__='students'
