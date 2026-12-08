@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fee-concession-management.vercel.app/sitemap.xml
