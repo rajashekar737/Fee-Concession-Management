@@ -1,6 +1,6 @@
-import os
 from datetime import datetime, timezone
 from pathlib import Path
+import os
 from typing import Optional
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,15 +8,10 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import create_engine, String, Integer, Float, Boolean, DateTime, ForeignKey, Text, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker, relationship
 
-DB = Path(os.getenv("DB_PATH", str(Path(__file__).with_name("campushub.db"))))
+DB=Path(os.getenv('DB_PATH', str(Path(__file__).with_name('campushub.db'))))
 DB.parent.mkdir(parents=True, exist_ok=True)
-
-engine = create_engine(
-    f"sqlite:///{DB}",
-    connect_args={"check_same_thread": False}
-)
-
-Session = sessionmaker(bind=engine, expire_on_commit=False)
+engine=create_engine(f"sqlite:///{DB}",connect_args={"check_same_thread":False})
+Session=sessionmaker(bind=engine,expire_on_commit=False)
 class Base(DeclarativeBase): pass
 class Student(Base):
     __tablename__='students'
@@ -75,6 +70,21 @@ def seed():
 seed()
 app=FastAPI(title='CampusHub Fee Concession Service',version='1.0.0')
 app.add_middleware(CORSMiddleware,allow_origins=['*'],allow_methods=['*'],allow_headers=['*'])
+class ConfigCreate(BaseModel):
+    custom_name: str = Field(min_length=2, max_length=120)
+    discount_type: str
+    discount_method: str = 'Percentage'
+    discount_value: Optional[float] = None
+    @model_validator(mode='after')
+    def validate_values(self):
+        if self.discount_type not in ('Fixed','Variable'):
+            raise ValueError('Discount setup must be Fixed or Variable')
+        if self.discount_type == 'Fixed':
+            if self.discount_method not in ('Percentage','Fixed Amount') or self.discount_value is None or self.discount_value <= 0:
+                raise ValueError('Enter a valid fixed discount value')
+            if self.discount_method == 'Percentage' and self.discount_value > 100:
+                raise ValueError('Percentage cannot exceed 100')
+        return self
 class ConfigUpdate(BaseModel):
     discount_type:str
     discount_method:str='Percentage'
@@ -113,6 +123,31 @@ def students(search:str='',class_name:str='',section:str=''):
 @app.get('/configurations')
 def configurations():
     with Session() as db:return [cfg_out(c) for c in db.scalars(select(Config).order_by(Config.id)).all()]
+@app.post('/configurations')
+def create_configuration(payload: ConfigCreate):
+    with Session() as db:
+        name = payload.custom_name.strip()
+        if not name:
+            raise HTTPException(422, 'Enter a custom concession name')
+        existing = db.scalar(select(Config).where(Config.custom_name == name))
+        if existing:
+            raise HTTPException(409, 'A custom concession with this name already exists')
+        c = Config(
+            code=f'CUSTOM_{int(datetime.now().timestamp() * 1000)}',
+            name=name,
+            custom_name=name,
+            discount_type=payload.discount_type,
+            discount_method=payload.discount_method,
+            discount_value=payload.discount_value if payload.discount_type == 'Fixed' else None,
+            is_active=True,
+            created_at=datetime.utcnow(),
+            updated_at=datetime.utcnow(),
+        )
+        db.add(c)
+        db.commit()
+        db.refresh(c)
+        return cfg_out(c)
+
 @app.put('/configurations/{config_id}')
 def update_configuration(config_id:int,payload:ConfigUpdate):
     with Session() as db:
